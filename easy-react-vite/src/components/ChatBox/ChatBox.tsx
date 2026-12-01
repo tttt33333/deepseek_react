@@ -1,33 +1,28 @@
 import './ChatBox.css'
-import { useState } from 'react'
-import { createContext } from 'react'
+import type { Session } from '../../api/sessions'
 
-export const ChatContext = createContext({
-  chatList: [],
-  setChatList: () => {},
-})
+interface ChatBoxProps {
+  sessions: Session[]
+  currentId: number | null
+  onSelect: (id: number) => void
+  onNewChat: () => void
+}
 
-function ChatBox() {
-  
-  const [chatList,setChatList] = useState([
-    {
-      id:1,
-      name:'查询react相关问题'
-    },
-    {
-      id:2,
-      name:'查询vue相关问题'
-    },
-  ])
-
+function ChatBox({ sessions, currentId, onSelect, onNewChat }: ChatBoxProps) {
   return (
     <div className='colomns'>
       <span className='title'>自制超简易版deepseak～</span>
-      <button className='btn'>开启新对话</button>
+      <button className='btn' onClick={onNewChat}>开启新对话</button>
 
       <div className='chatList'>
-        {chatList.map(item=>(
-          <div className='chatItem' key={item.id}>{item.name}</div>
+        {sessions.map(item => (
+          <div
+            className={`chatItem${item.id === currentId ? ' active' : ''}`}
+            key={item.id}
+            onClick={() => onSelect(item.id)}
+          >
+            {item.title}
+          </div>
         ))}
       </div>
     </div>

@@ -36,7 +36,7 @@
   bottom: 15px;
   right: 15px;
   border-radius: 20px;
-  background: #007bff ;/* 紫色渐变 */
+  background: #007bff;
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -44,26 +44,44 @@
   box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
   transition: transform 0.15s, box-shadow 0.15s;
  }
+ .sendBtn:disabled{
+  background: #b0b0b0;
+  box-shadow: none;
+  cursor: not-allowed;
+ }
 
 .chatItemList{
   flex: 1;                /* 占满剩余高度 */
   overflow-y: auto;       /* 消息区独立滚动，不会滑到输入框下面 */
   padding: 30px 60px 20px;
 }
-.chatContentItem{
-  padding: 10px;
+.chatHint{
+  margin-top: 40px;
+  color: #999;
+  font-size: 14px;
+  text-align: center;
+}
+.chatMessage{
   display: flex;
-  flex-direction: column;
+  margin-bottom: 16px;
 }
-.chatQuestion{
-  background-color: #e6f7ff;
-  padding: 8px 14px;
+.chatMessage.user{
+  justify-content: flex-end;
+}
+.chatMessage.assistant{
+  justify-content: flex-start;
+}
+.bubble{
+  max-width: 70%;
+  padding: 10px 14px;
   border-radius: 12px;
-  align-self: flex-end;   /* 在整行里靠右 */
-  width: fit-content;     /* 宽度只包文字 */
-}
-.chatAnswer{
-  margin-top: 20px;
-  line-height: 2;
+  line-height: 1.8;
   white-space: pre-wrap;   /* 保留流式返回里的换行 */
+  word-break: break-word;
+}
+.chatMessage.user .bubble{
+  background-color: #e6f7ff;
+}
+.chatMessage.assistant .bubble{
+  background-color: #f5f5f5;
 }

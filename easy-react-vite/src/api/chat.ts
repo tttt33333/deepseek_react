@@ -8,52 +8,49 @@ export interface ChatApiMessage {
  * 浏览器端无法用 axios 消费流，所以这里直接用 fetch + ReadableStream
  */
 export async function sendChatMessageStream(
+  sessionId: number,
   messages: ChatApiMessage[],
-  onContent: (chunk: string) => void
-): Promise<void> {
+  onContent: (answer: string) => void
+): Promise<string> {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ sessionId, messages }),
   })
+
+  // 会话不存在等错误返回的是普通 JSON，不是流
   if (!res.ok || !res.body) {
-    throw new Error(`请求失败: ${res.status}`)
+    const error = await res.json().catch(() => null)
+    throw new Error(error?.error || `请求失败: ${res.status}`)
   }
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
-
-  // 解析一行 SSE，返回 true 表示收到 [DONE]
-  const handleLine = (line: string): boolean => {
-    const text = line.trim()
-    if (!text.startsWith('data:')) return false
-
-    const data = text.slice(5).trim()
-    if (data === '[DONE]') return true
-
-    try {
-      const content = JSON.parse(data).content
-      if (content) onContent(content)
-    } catch {
-      // 不完整的片段直接跳过
-    }
-    return false
-  }
+  let answer = ''
 
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
 
     buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() ?? '' // 最后半行留到下一段
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() ?? '' // 不完整的半段留到下次
 
-    for (const line of lines) {
-      if (handleLine(line)) return
+    for (const part of parts) {
+      const text = part.trim()
+      if (!text.startsWith('data:')) continue
+
+      const data = text.slice(5).trim()
+      if (data === '[DONE]') return answer
+
+      const content = JSON.parse(data).content
+      if (content) {
+        answer += content
+        onContent(answer)
+      }
     }
   }
 
-  // 流结束时处理最后残留的一行
-  handleLine(buffer)
+  return answer
 }

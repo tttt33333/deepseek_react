@@ -1,54 +1,56 @@
 import './InputArea.css'
-import { useRef, useState } from 'react'
-import { sendChatMessageStream } from '../../api/chat'
+import { useEffect, useRef, useState } from 'react'
+import type { ChatApiMessage } from '../../api/chat'
 
-function InputArea() {
-  const [inputValue,setInputValue] = useState('')
-  const [inputList, setInputList] = useState<{id: number; question: string; answer: string}[]>([]) 
-  const nextId = useRef(1)
+interface InputAreaProps {
+  messages: ChatApiMessage[]
+  loading: boolean
+  streaming: boolean
+  disabled: boolean
+  onSend: (question: string) => void
+}
 
-   async function sendMsg(){
+function InputArea({ messages, loading, streaming, disabled, onSend }: InputAreaProps) {
+  const [inputValue, setInputValue] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // 新消息/流式更新时自动滚到底部
+  useEffect(() => {
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages])
+
+  function sendMsg() {
     const question = inputValue.trim()
-    if(question === ''){
-      console.log('请输入内容')
-      return
-    }
-
-    const id = nextId.current++
-    setInputList(prev => [...prev, {
-      id,
-      question,
-      answer: ''
-    }])
+    if (question === '' || disabled) return
     setInputValue('')
-
-    try {
-      await sendChatMessageStream([{ role: 'user', content: question }], (chunk) => {
-        setInputList(prev => prev.map(item =>
-          item.id === id ? { ...item, answer: item.answer + chunk } : item
-        ))
-      })
-    } catch (err) {
-      console.error(err)
-      setInputList(prev => prev.map(item =>
-        item.id === id ? { ...item, answer: item.answer || '请求失败，请稍后重试。' } : item
-      ))
-    }
+    onSend(question)
   }
+
   return (
     <div className='inputArea'>
-      <div className='chatItemList'>
-        {inputList.map((item)=>(
-          <div className='chatContentItem' key={item.id}>
-            <div className='chatQuestion'>{item.question}</div>
-            <div className='chatAnswer'>{item.answer}</div>
+      <div className='chatItemList' ref={listRef}>
+        {loading && <div className='chatHint'>加载中...</div>}
+        {!loading && messages.length === 0 && (
+          <div className='chatHint'>点击左侧会话查看历史问答，或点击「开启新对话」开始提问</div>
+        )}
+        {messages.map((item, index) => (
+          <div className={`chatMessage ${item.role}`} key={index}>
+            <div className='bubble'>
+              {item.content}
+              {streaming && item.role === 'assistant' && index === messages.length - 1 && '▍'}
+            </div>
           </div>
         ))}
-        
       </div>
       <div className='inputBox'>
-        <textarea className='input' value={inputValue} onChange={(e) => setInputValue(e.target.value)} rows={1} />
-        <button className='sendBtn' onClick={sendMsg}>发送</button>
+        <textarea
+          className='input'
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          rows={1}
+        />
+        <button className='sendBtn' onClick={sendMsg} disabled={disabled}>发送</button>
       </div>
     </div>
   )
